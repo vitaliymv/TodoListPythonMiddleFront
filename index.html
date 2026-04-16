@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Task Manager API</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen">
+
+<div class="max-w-3xl mx-auto py-10 px-4">
+
+    <h1 class="text-3xl font-bold mb-8 text-center text-gray-800">
+        🚀 Task Manager API
+    </h1>
+
+    <!-- Create Task Card -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 mb-8">
+        <h2 class="text-xl font-semibold mb-4">Створити задачу</h2>
+
+        <div class="grid gap-4">
+            <input id="title"
+                   type="text"
+                   placeholder="Title"
+                   class="border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400">
+
+            <input id="description"
+                   type="text"
+                   placeholder="Description"
+                   class="border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400">
+
+            <button onclick="createTask()"
+                    class="bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 rounded-lg transition">
+                ➕ Створити
+            </button>
+        </div>
+    </div>
+
+    <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-semibold">Список задач</h2>
+        <button onclick="loadTasks()"
+                class="bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded-lg transition">
+            🔄 Оновити
+        </button>
+    </div>
+
+    <div id="tasks" class="space-y-4"></div>
+
+</div>
+
+<script>
+
+const API_URL = "http://127.0.0.1:8000/api/tasks/";
+
+function createTask() {
+    const title = document.getElementById("title").value;
+    const description = document.getElementById("description").value;
+
+    fetch(API_URL, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            title: title,
+            description: description,
+            is_completed: false
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        console.log(data);
+        loadTasks();
+    })
+    .catch(err => console.error(err));
+}
+
+function loadTasks() {
+    fetch(API_URL)
+    .then(res => res.json())
+    .then(data => {
+        const container = document.getElementById("tasks");
+        container.innerHTML = "";
+
+        data.forEach(task => {
+
+            const card = document.createElement("div");
+            card.className = `
+                bg-white shadow-md rounded-2xl p-5
+                flex justify-between items-center
+                transition hover:shadow-xl
+            `;
+
+            card.innerHTML = `
+                <div>
+                    <h3 class="text-lg font-bold ${task.is_completed ? 'line-through text-gray-400' : ''}">
+                        ${task.title}
+                    </h3>
+                    <p class="text-gray-600">${task.description}</p>
+                    <p class="text-sm mt-1">
+                        Статус:
+                        <span class="${task.is_completed ? 'text-green-600' : 'text-red-500'} font-semibold">
+                            ${task.is_completed ? 'Виконано' : 'Не виконано'}
+                        </span>
+                    </p>
+                </div>
+
+                <div class="space-x-2">
+                    <button onclick="completeTask(${task.id})"
+                        class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded-lg transition">
+                        ✔
+                    </button>
+
+                    <button onclick="deleteTask(${task.id})"
+                        class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded-lg transition">
+                        🗑
+                    </button>
+                </div>
+            `;
+
+            container.appendChild(card);
+        });
+    });
+}
+
+function completeTask(id) {
+    fetch(API_URL + id + "/complete/", {
+        method: "POST"
+    })
+    .then(res => res.json())
+    .then(data => {
+        console.log(data);
+        loadTasks();
+    });
+}
+
+function deleteTask(id) {
+    fetch(API_URL + id + "/", {
+        method: "DELETE"
+    })
+    .then(() => loadTasks());
+}
+
+loadTasks();
+
+</script>
+
+</body>
+</html>
